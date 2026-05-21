@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROJECT_NAME: arma-ci-${{ github.run_id }}-backend
+      JWT_SECRET: ci-jwt-secret-${{ github.run_id }}-0123456789abcdef0123456789abcdef
+      POSTGRES_VOLUME_NAME: arma-ci-${{ github.run_id }}-backend-postgres
+      BACKEND_UPLOADS_VOLUME_NAME: arma-ci-${{ github.run_id }}-backend-uploads
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run backend tests
+        run: scripts/ci-backend.sh
+
+  frontend:
+    name: Frontend build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run frontend checks
+        run: scripts/ci-frontend.sh
+
+  docker-build:
+    name: Docker build
+    runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: ci-jwt-secret-${{ github.run_id }}-0123456789abcdef0123456789abcdef
+      COMPOSE_PROJECT_NAME: arma-ci-${{ github.run_id }}-build
+      POSTGRES_VOLUME_NAME: arma-ci-${{ github.run_id }}-build-postgres
+      BACKEND_UPLOADS_VOLUME_NAME: arma-ci-${{ github.run_id }}-build-uploads
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images
+        run: docker compose build
+
+  e2e:
+    name: Playwright smoke
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROJECT_NAME: arma-ci-${{ github.run_id }}-e2e
+      JWT_SECRET: ci-jwt-secret-${{ github.run_id }}-0123456789abcdef0123456789abcdef
+      POSTGRES_VOLUME_NAME: arma-ci-${{ github.run_id }}-e2e-postgres
+      BACKEND_UPLOADS_VOLUME_NAME: arma-ci-${{ github.run_id }}-e2e-uploads
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run smoke tests
+        run: scripts/ci-e2e.sh
